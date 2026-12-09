@@ -3,7 +3,7 @@ import type { useMic } from '../audio/useMic';
 import type { useMidi } from '../audio/useMidi';
 import { noteWeight } from '../domain/adaptive';
 import {
-  dayStreak, finishLesson, LESSON_SECONDS, partAt, PASS, pickForPart, planLesson, STAGES, unlockedStage,
+  dayStreak, finishLesson, LESSON_SECONDS, minAnswers, partAt, PASS, pickForPart, planLesson, STAGES, unlockedStage,
   type LessonPlan, type LessonRecord, type Part,
 } from '../domain/lessons';
 import { getPosition, noteName, positionLabel } from '../domain/notes';
@@ -13,7 +13,7 @@ import type { Attempt, Settings } from '../domain/types';
 import { Practice } from './Practice';
 
 /** "?lesson=40" in the address shortens lessons; used by the automated test. */
-const LENGTH = Number(new URLSearchParams(location.search).get('lesson')) || LESSON_SECONDS;
+const URL_LENGTH = Number(new URLSearchParams(location.search).get('lesson')) || 0;
 
 interface Props {
   settings: Settings;
@@ -35,6 +35,7 @@ export function Lessons(props: Props) {
   const [plan, setPlan] = useState<LessonPlan | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const unlocked = unlockedStage(lessons);
+  const length = URL_LENGTH || (props.settings.lessonMinutes || LESSON_SECONDS / 60) * 60;
 
   useEffect(() => {
     onBusy(plan !== null);
@@ -48,7 +49,7 @@ export function Lessons(props: Props) {
 
   if (plan) {
     return (
-      <Running {...props} plan={plan}
+      <Running {...props} plan={plan} length={length}
         onEnd={(result) => {
           setPlan(null);
           setSummary(result);
@@ -83,8 +84,8 @@ export function Lessons(props: Props) {
         <div className="row"><span>Lessons completed</span><b>{lessons.length}</b></div>
         <div className="row"><span>Best challenge streak</span><b>{Math.max(0, ...lessons.map((l) => l.streak))}</b></div>
       </section>
-      <button className="wide ready" onClick={() => start(unlocked)}>Start {Math.round(LENGTH / 60) || 1}-minute lesson</button>
-      <p className="hint">Pass: {PASS.accuracy * 100}% correct and a typical time up to {PASS.medianMs / 1000} seconds.</p>
+      <button className="wide ready" onClick={() => start(unlocked)}>Start {Math.round(length / 60) || 1}-minute lesson</button>
+      <p className="hint">Pass: {PASS.accuracy * 100}% correct, a typical time up to {PASS.medianMs / 1000} seconds, and at least {minAnswers(length)} answers. Lesson length is set in Settings.</p>
       <ol className="stages">
         {STAGES.map((s) => {
           const passed = lessons.some((l) => l.stage === s.id && l.passed);
@@ -102,7 +103,7 @@ export function Lessons(props: Props) {
   );
 }
 
-function Running({ plan, onEnd, ...props }: Props & { plan: LessonPlan; onEnd: (s: Summary | null) => void }) {
+function Running({ plan, length, onEnd, ...props }: Props & { plan: LessonPlan; length: number; onEnd: (s: Summary | null) => void }) {
   const { settings, attempts, lessons } = props;
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
@@ -128,7 +129,7 @@ function Running({ plan, onEnd, ...props }: Props & { plan: LessonPlan; onEnd: (
 
   const finish = () => {
     const history = byPosition(attempts);
-    const { record, missing } = finishLesson(plan.stage, answers.current, challenge.current, history, Date.now());
+    const { record, missing } = finishLesson(plan.stage, answers.current, challenge.current, history, Date.now(), length);
     const name = (id: string) => {
       const p = getPosition(id)!;
       return `${noteName(p.letter, settings.naming)} (${positionLabel(p).replace(/^\w+ clef, /, `${p.clef} `)})`;
@@ -161,8 +162,8 @@ function Running({ plan, onEnd, ...props }: Props & { plan: LessonPlan; onEnd: (
     onEnd({ record, missing, lines });
   };
 
-  const current = partAt(elapsed, LENGTH, plan.added.length > 0) ?? 'Challenge';
-  const left = Math.max(0, Math.ceil(LENGTH * 0.95 - elapsed));
+  const current = partAt(elapsed, length, plan.added.length > 0) ?? 'Challenge';
+  const left = Math.max(0, Math.ceil(length * 0.95 - elapsed));
 
   return (
     <div className="lesson">
@@ -177,10 +178,10 @@ function Running({ plan, onEnd, ...props }: Props & { plan: LessonPlan; onEnd: (
         drill={{
           pool: plan.stage.pool,
           pick: (shown) => {
-            part.current = partAt(now(), LENGTH, plan.added.length > 0) ?? 'Challenge';
+            part.current = partAt(now(), length, plan.added.length > 0) ?? 'Challenge';
             return pickForPart(plan, part.current, byPosition(attempts), settings.targetSec, shown);
           },
-          isOver: () => partAt(now(), LENGTH, true) === null,
+          isOver: () => partAt(now(), length, true) === null,
           onOver: finish,
           onRunning: setRunning,
           header: (
@@ -188,7 +189,7 @@ function Running({ plan, onEnd, ...props }: Props & { plan: LessonPlan; onEnd: (
               <b>{current}</b>
               <span>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
               <button onClick={() => onEnd(null)}>End lesson</button>
-              <progress max={LENGTH * 0.95} value={Math.min(elapsed, LENGTH * 0.95)} />
+              <progress max={length * 0.95} value={Math.min(elapsed, length * 0.95)} />
               {current === 'New notes' && (
                 <small>New: {plan.added.map((id) => positionLabel(getPosition(id)!).replace(/^\w+ clef, /, '')).join(', ')}</small>
               )}

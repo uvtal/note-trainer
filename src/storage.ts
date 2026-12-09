@@ -6,6 +6,7 @@
 import type { LessonRecord } from './domain/lessons';
 import { getPosition, type Letter } from './domain/notes';
 import { DEFAULT_SETTINGS, type Attempt, type Settings } from './domain/types';
+import type { SongsData } from './songs/songs';
 
 export const STORAGE_KEY = 'note-trainer:v1';
 
@@ -15,6 +16,8 @@ export interface AppData {
   /** Index in `attempts` where the current session begins. */
   sessionStart: number;
   lessons: LessonRecord[];
+  /** Song memorization progress, by "piece/section". */
+  songs: SongsData;
 }
 
 type Row = [number, string, string, number];
@@ -33,11 +36,11 @@ export function makeAttempt(at: number, positionId: string, answer: string, ms: 
   };
 }
 
-export const emptyData = (): AppData => ({ settings: { ...DEFAULT_SETTINGS }, attempts: [], sessionStart: 0, lessons: [] });
+export const emptyData = (): AppData => ({ settings: { ...DEFAULT_SETTINGS }, attempts: [], sessionStart: 0, lessons: [], songs: {} });
 
 export function serialize(d: AppData): string {
   const rows: Row[] = d.attempts.map((a) => [a.at, a.positionId, `${a.selected}${a.selectedSharp ? '#' : ''}${a.selectedOctave ?? ''}`, Math.round(a.ms * 10) / 10]);
-  return JSON.stringify({ version: 1, settings: d.settings, sessionStart: d.sessionStart, lessons: d.lessons, rows });
+  return JSON.stringify({ version: 1, settings: d.settings, sessionStart: d.sessionStart, lessons: d.lessons, songs: d.songs, rows });
 }
 
 export function deserialize(raw: string): AppData {
@@ -50,6 +53,7 @@ export function deserialize(raw: string): AppData {
     settings: { ...DEFAULT_SETTINGS, ...json.settings },
     attempts,
     lessons: Array.isArray(json.lessons) ? json.lessons : [],
+    songs: json.songs && typeof json.songs === 'object' && !Array.isArray(json.songs) ? json.songs : {},
     sessionStart: Math.min(Math.max(0, json.sessionStart ?? 0), attempts.length),
   };
 }

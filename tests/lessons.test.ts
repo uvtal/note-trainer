@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayStreak, finishLesson, partAt, pickForPart, planLesson, STAGES, unlockedStage, type LessonRecord } from '../src/domain/lessons';
+import { dayStreak, finishLesson, minAnswers, partAt, pickForPart, planLesson, STAGES, unlockedStage, type LessonRecord } from '../src/domain/lessons';
 import { byPosition } from '../src/domain/stats';
 import { deserialize, emptyData, makeAttempt, serialize } from '../src/storage';
 
@@ -44,6 +44,15 @@ describe('stages', () => {
     expect(finishLesson(lines, wrong, [], byPosition(wrong), 5).record.passed).toBe(false);
     const partial = many(ids.slice(0, 3), 12);
     expect(finishLesson(lines, partial, [], byPosition(partial), 5).missing[0]).toContain('2 new notes');
+  });
+  it('scales the needed answers with the lesson length', () => {
+    expect([60, 120, 180, 240, 300].map(minAnswers)).toEqual([6, 12, 18, 24, 30]);
+    const ids = lines.pool.map((p) => p.id);
+    const few = many(ids, 2); // 10 correct answers; the notes were already met in earlier lessons
+    const history = byPosition(many(ids, 8));
+    expect(finishLesson(lines, few, [], history, 5, 120).record.passed).toBe(false);
+    expect(finishLesson(lines, few, [], history, 5, 60).record.passed).toBe(true);
+    expect(finishLesson(lines, few, [], history, 5, 300).missing[0]).toContain('at least 30 answers (10)');
   });
   it('unlocks and counts days forgivingly', () => {
     const rec = (day: number, passed = false, stage = 1): LessonRecord =>

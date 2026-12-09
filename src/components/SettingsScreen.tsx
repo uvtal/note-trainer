@@ -3,7 +3,7 @@ import type { Settings } from '../domain/types';
 
 interface Option<T> { value: T; label: string; disabled?: boolean }
 
-function Choice<T extends string | boolean>({ title, value, options, onChange }: {
+function Choice<T extends string | boolean | number>({ title, value, options, onChange }: {
   title: string; value: T; options: Option<T>[]; onChange: (v: T) => void;
 }) {
   return (
@@ -52,6 +52,8 @@ export function SettingsScreen({ settings, onChange, onNewSession, onReset, onBa
           <button aria-label="Increase target time" onClick={() => step(0.1)}>+</button>
         </div>
       </fieldset>
+      <Choice title="Lesson length" value={settings.lessonMinutes} onChange={(lessonMinutes) => onChange({ lessonMinutes })}
+        options={[1, 2, 3, 4, 5].map((m) => ({ value: m, label: `${m} min` }))} />
       <Choice title="Answer with" value={settings.answerMode} onChange={(answerMode) => onChange({ answerMode })}
         options={[{ value: 'keyboard', label: 'Screen keys' }, { value: 'buttons', label: 'Name buttons' }, { value: 'midi', label: 'My piano (cable)' }, { value: 'piano', label: 'My piano (mic)' }]} />
       <Choice title="Name button order" value={settings.buttonOrder} onChange={(buttonOrder) => onChange({ buttonOrder })}

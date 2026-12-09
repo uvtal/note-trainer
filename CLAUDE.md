@@ -12,7 +12,7 @@ Do not reproduce copyrighted scores; scores must come from the user (MusicXML im
 - Stage 0 (done): MIDI test pages.
 - Stage 1 (done): answering via MIDI / mic / on-screen keyboard.
 - Stage 2 (done): lessons, 7 stages, progress, bass clef, backup/restore. All lessons are open (no locks); passed stages show a checkmark, the first unpassed one is suggested.
-- Stage 3 (next, not started): memorization lessons, fugue opening, one hand, small chunks, notes fade until only the first remains, wrong note reveals only that note, chaining, random start points, review after 1, 3, 7 days.
+- Stage 3 (first version built, untested on a real piano): Songs tab (`src/songs/`). Fugue subject (2 bars) and Maple Leaf Rag (4 bars, each hand), cut from Mutopia public-domain MIDI by `scripts/make_songs.mjs`. One hand, chunks, notes fade until only the first remains, wrong note reveals only that note, chaining, random start, review after 1/3/7/14/30 days. MIDI input only (no on-screen keyboard for songs yet: it has no black keys). Rhythm is approximate (gaps rounded to 16ths, no rests), timing not judged. Not yet: two hands together, MusicXML import, more bars, Shape of My Heart.
 - Stage 4: two hands and chords, MusicXML import. Maple Leaf Rag is a target here (syncopation, left-hand leaps).
 - Stage 5: Shape of My Heart and Maple Leaf Rag from a score supplied by the user (Maple Leaf Rag is public domain; Shape of My Heart needs a legally obtained arrangement).
 
@@ -31,7 +31,9 @@ React 19, TypeScript, Vite 8, VexFlow 5 (`vexflow/bravura`), vitest. Single-file
 - MIDI: only note-on with velocity > 0; repeats of the same key within 30 ms ignored; only first key of a chord counts.
 - Data: localStorage key `note-trainer:v1`; attempts stored compactly `[time, positionId, selected, ms]`; stats computed from attempts; lessons stored in the same blob.
 - Adaptive weight: `1 + 4·error + 2·slowness + 2·lack + 1.5 if last wrong`, last 15 attempts, 0.85 decay.
-- Lessons: PASS = 30 answers, 90% accuracy, median 2000 ms, 5 per note; lesson = 300 s (60 warm-up, 120 strengthen, 60 new, 45 challenge).
+- Lessons: PASS = 30 answers, 90% accuracy, median 2000 ms, 5 per note; lesson = 300 s (60 warm-up, 120 strengthen, 60 new, 45 challenge). Lesson length is a setting, 1-5 min (`settings.lessonMinutes`); the 30-answer rule scales to 6 per minute (`minAnswers`).
 
 ## Layout
-`src/domain/` (notes, types, timing, stats, mastery, adaptive, lessons), `src/storage.ts`, `src/audio/` (pitch YIN, useMic, useMidi), `src/components/` (Staff, Keyboard, Practice, Lessons, Progress, Stats, SettingsScreen), `tests/`.
+`src/domain/` (notes, types, timing, stats, mastery, adaptive, lessons), `src/storage.ts`, `src/audio/` (pitch YIN, useMic, useMidi), `src/components/` (Staff, Keyboard, Practice, Lessons, Progress, Stats, SettingsScreen), `src/songs/` (songs.ts logic, pieces.ts generated, SongStaff, SongsScreen), `scripts/make_songs.mjs`, `songs/mutopia-source/` (MIDI + LilyPond, public domain), `tests/`.
+Windows is case-insensitive: do not name two files that differ only by case (songs.ts vs Songs.tsx broke the build once).
+Local npm: plain `npm` here is a stale v6; run `node "C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js" ...` or delete `%APPDATA%\npm\node_modules\npm`.

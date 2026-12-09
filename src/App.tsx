@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { useMic } from './audio/useMic';
 import { useMidi } from './audio/useMidi';
 import { Lessons } from './components/Lessons';
@@ -6,12 +6,13 @@ import { Practice } from './components/Practice';
 import { Progress } from './components/Progress';
 import { SettingsScreen } from './components/SettingsScreen';
 import { Stats } from './components/Stats';
+import { Songs } from './songs/SongsScreen';
 import type { Attempt, Settings } from './domain/types';
 import { deserialize, emptyData, load, save, serialize, STORAGE_KEY, type AppData } from './storage';
 
-type Tab = 'lessons' | 'practice' | 'stats' | 'settings';
+type Tab = 'lessons' | 'practice' | 'songs' | 'stats' | 'settings';
 type Confirm = 'reset' | 'session' | 'restore' | null;
-const TAB_NAMES: Record<Tab, string> = { lessons: 'Lessons', practice: 'Practice', stats: 'Statistics', settings: 'Settings' };
+const TAB_NAMES: Record<Tab, string> = { lessons: 'Lessons', practice: 'Practice', songs: 'Songs', stats: 'Statistics', settings: 'Settings' };
 
 function useFontReady(): boolean {
   const [ready, setReady] = useState(false);
@@ -39,7 +40,8 @@ export default function App() {
   const dialog = useRef<HTMLDialogElement>(null);
   const fontReady = useFontReady();
   const mic = useMic(data.settings.answerMode === 'piano');
-  const midi = useMidi(data.settings.answerMode === 'midi');
+  // Songs always use the piano's MIDI, whatever the answer setting is.
+  const midi = useMidi(data.settings.answerMode === 'midi' || tab === 'songs');
 
   // Save after every change, but never merely because the app was opened.
   const lastSaved = useRef(data);
@@ -136,6 +138,10 @@ export default function App() {
           onAnswer={addAttempt}
         />
       )}
+      {tab === 'songs' && (
+        <Songs songs={data.songs} fontReady={fontReady} midi={midi} onBusy={setBusy}
+          onProgress={(key, progress) => setData((d) => ({ ...d, songs: { ...d.songs, [key]: progress } }))} />
+      )}
       {tab === 'stats' && <Stats settings={settings} attempts={attempts} top={<Progress lessons={lessons} />} />}
       {tab === 'settings' && (
         <SettingsScreen settings={settings} onChange={changeSettings}
@@ -145,7 +151,7 @@ export default function App() {
 
       <dialog ref={dialog} onClose={() => setConfirm(null)}>
         <p>
-          {confirm === 'reset' ? 'Delete ALL statistics, lessons and history? This cannot be undone. Settings are kept.'
+          {confirm === 'reset' ? 'Delete ALL statistics, lessons, song progress and history? This cannot be undone. Settings are kept.'
             : confirm === 'restore' ? `Replace everything here with the backup (${restored?.attempts.length} answers, ${restored?.lessons.length} lessons)?`
             : 'Start a new session? Lifetime statistics are kept.'}
         </p>

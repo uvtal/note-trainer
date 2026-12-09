@@ -7,6 +7,9 @@ import type { Attempt } from './types';
 export const LESSON_SECONDS = 300;
 export const PASS = { answers: 30, accuracy: 0.9, medianMs: 2000, perNote: 5 };
 
+/** Answers needed to pass a lesson of this length (seconds); 30 for a full 5-minute lesson. */
+export const minAnswers = (length: number) => Math.max(1, Math.round((PASS.answers * length) / LESSON_SECONDS));
+
 export interface Stage {
   id: number;
   title: string;
@@ -110,6 +113,7 @@ export function finishLesson(
   challenge: Attempt[],
   history: Map<string, Attempt[]>,
   at: number,
+  length: number = LESSON_SECONDS,
 ): { record: LessonRecord; missing: string[] } {
   const correct = answers.filter((a) => a.correct).length;
   const typical = median(answers.map((a) => a.ms)) ?? 0;
@@ -120,7 +124,8 @@ export function finishLesson(
   }
 
   const missing: string[] = [];
-  if (answers.length < PASS.answers) missing.push(`at least ${PASS.answers} answers (${answers.length})`);
+  const needed = minAnswers(length);
+  if (answers.length < needed) missing.push(`at least ${needed} answers (${answers.length})`);
   if (!answers.length || correct / answers.length < PASS.accuracy) missing.push(`${PASS.accuracy * 100}% correct`);
   if (!answers.length || typical > PASS.medianMs) missing.push(`typical time up to ${PASS.medianMs / 1000} sec`);
   const unmet = stage.fresh.filter((p) => (history.get(p.id)?.length ?? 0) < PASS.perNote).length;

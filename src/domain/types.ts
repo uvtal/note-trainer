@@ -27,6 +27,8 @@ export interface Settings {
   /** Show the next note by itself after an answer. */
   autoNext: boolean;
   theme: 'system' | 'light' | 'dark';
+  /** Length of a lesson, 1 to 5 minutes. */
+  lessonMinutes: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -39,4 +41,5 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: false,
   autoNext: true,
   theme: 'system',
+  lessonMinutes: 5,
 };

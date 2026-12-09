@@ -78,11 +78,34 @@ is the answer; the clock stops at the key message's timestamp. Code: `src/audio/
 
 ## Lessons
 
-The Lessons tab runs 5-minute lessons through 7 stages (`src/domain/lessons.ts`). Parts: warm-up 60 s,
-strengthen 120 s, new notes 60 s, challenge 45 s, then a summary. A stage is passed when one lesson has
-30+ answers, 90% correct, median time up to 2 s, and every note of the stage has been met 5+ times.
-The next stage then opens. Free practice (Practice tab) has no locks.
+The Lessons tab runs lessons through 7 stages (`src/domain/lessons.ts`). Length is 1 to 5 minutes
+(Settings > Lesson length, default 5). Parts of a 5-minute lesson: warm-up 60 s, strengthen 120 s,
+new notes 60 s, challenge 45 s, then a summary; shorter lessons scale these in proportion. A stage is
+passed when one lesson has enough answers (6 per minute: 30 for 5 minutes, 6 for 1 minute), 90% correct,
+median time up to 2 s, and every note of the stage has been met 5+ times.
+All lessons can be started at any time; passed stages show a checkmark. Free practice (Practice tab) has no locks.
 Settings > Backup saves and restores all data as a file.
+
+## Songs (memorizing a passage)
+
+The Songs tab teaches a passage by heart on your own piano. It needs MIDI (cable, or Bluetooth MIDI on
+Android Chrome); there is no on-screen keyboard for songs yet. Code: `src/songs/`.
+
+* Passages: the fugue subject of Bach's Toccata and Fugue in D minor (first 2 bars), and the first 4 bars
+  of Scott Joplin's Maple Leaf Rag, right and left hand separately. Both are public domain; the notes come from
+  the Mutopia Project MIDI files in `songs/mutopia-source/`.
+* Learning order: part 1, part 2, parts 1-2 together, part 3, parts 2-3, ... then the whole passage.
+* Each part is played in rounds. The notes fade (random order, the first note last) until only the first note
+  is shown, then none. A clean round moves on, 3 or more mistakes bring notes back. A wrong note shows only
+  that note (red) and you play it to continue.
+* "Random start" plays two parts from a random place. "Review" plays the whole passage from memory.
+  Reviews come due 1, 3, 7, 14 and 30 days after learning; a failed review starts the cycle again.
+* Progress is saved with the rest of your data (and in the backup file).
+* Rhythm is shown from the gaps between notes, rounded to sixteenths; rests are not drawn, and timing is not
+  judged (only the notes). Check the passage against your own score.
+* To change the bars or add a piece, edit `PIECES` in `scripts/make_songs.mjs`, put the `.mid` file in
+  `songs/mutopia-source/`, and run `npm run songs`. It rewrites `src/songs/pieces.ts`.
+* Browser test: `python tests/songs_test.py` while `npm run preview` is running.
 
 ## Timing
 
