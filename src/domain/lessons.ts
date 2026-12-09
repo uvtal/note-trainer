@@ -132,7 +132,7 @@ export function finishLesson(
   };
 }
 
-/** Highest stage that may be started. */
+/** Suggested next stage. No stage is locked; any stage may be started. */
 export function unlockedStage(lessons: LessonRecord[]): number {
   const passed = lessons.filter((l) => l.passed).map((l) => l.stage);
   return Math.min(STAGES.length, Math.max(0, ...passed) + 1);

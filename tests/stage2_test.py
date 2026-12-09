@@ -58,7 +58,7 @@ with sync_playwright() as p:
     text = lesson(wrong_every=3, shot='/tmp/s2-lesson.png')
     check('you still need' in text and '90% correct' in text and data()['lessons'][-1]['passed'] is False, 'inaccurate lesson does not pass')
     tab('Done for now')
-    check(page.locator('.stages button:enabled').count() == 1, 'stage 2 still locked')
+    check(page.locator('.stages button:enabled').count() == 7, 'all stages open')
 
     # pause stops the clock
     page.locator('.stages button').first.click(); page.wait_for_selector('text=Piano connected')

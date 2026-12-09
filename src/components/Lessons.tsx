@@ -90,13 +90,14 @@ export function Lessons(props: Props) {
           const passed = lessons.some((l) => l.stage === s.id && l.passed);
           return (
             <li key={s.id}>
-              <button disabled={s.id > unlocked} onClick={() => start(s.id)} aria-current={s.id === unlocked ? 'step' : undefined}>
-                <span>{passed ? '✅' : s.id > unlocked ? '🔒' : '▶'} {s.id}. {s.title}</span>
+              <button onClick={() => start(s.id)} aria-current={s.id === unlocked ? 'step' : undefined}>
+                <span>{passed ? '✅' : '▶'} {s.id}. {s.title}</span>
               </button>
             </li>
           );
         })}
       </ol>
+      <p className="hint">Any lesson can be started. ✅ = passed.</p>
     </main>
   );
 }

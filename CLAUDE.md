@@ -5,21 +5,21 @@ Working style: when Tal says he is only consulting or asking, do NOT write or ch
 
 ## Goal
 Learn piano pieces by memory from a real piano (Kawai ES120, USB-B "USB to Host" + Bluetooth MIDI) instead of rewinding YouTube.
-First pieces: opening of the fugue from Toccata and Fugue in D minor, and Sting's Shape of My Heart.
+First pieces: opening of the fugue from Toccata and Fugue in D minor, Sting's Shape of My Heart, and Scott Joplin's Maple Leaf Rag.
 Do not reproduce copyrighted scores; scores must come from the user (MusicXML import).
 
 ## Staged plan
 - Stage 0 (done): MIDI test pages.
 - Stage 1 (done): answering via MIDI / mic / on-screen keyboard.
-- Stage 2 (done): lessons, 7 stages, progress, bass clef, backup/restore.
+- Stage 2 (done): lessons, 7 stages, progress, bass clef, backup/restore. All lessons are open (no locks); passed stages show a checkmark, the first unpassed one is suggested.
 - Stage 3 (next, not started): memorization lessons, fugue opening, one hand, small chunks, notes fade until only the first remains, wrong note reveals only that note, chaining, random start points, review after 1, 3, 7 days.
-- Stage 4: two hands and chords, MusicXML import.
-- Stage 5: Shape of My Heart from a legally obtained arrangement.
+- Stage 4: two hands and chords, MusicXML import. Maple Leaf Rag is a target here (syncopation, left-hand leaps).
+- Stage 5: Shape of My Heart and Maple Leaf Rag from a score supplied by the user (Maple Leaf Rag is public domain; Shape of My Heart needs a legally obtained arrangement).
 
 ## Open observations from real use
 - Tal finished the treble stages (avg under 1 s) but reading a real page of notes was slow: both naming the note and finding the key. Stepwise moves are easy for him, leaps are hard.
 - Notes below middle C on the treble staff are NOT in the trainer (treble set stops at C4). Candidate fix: extend ledger lines below; or add an interval / leap training mode. Decide after Tal checks his piece's range.
-- Trying Android phone: USB via OTG, or BLE MIDI via an Android pairing app, then Chrome Web MIDI. Needs HTTPS hosting (GitHub Pages). Untested. iOS has no Web MIDI in Safari/Chrome.
+- Android phone: BLE MIDI to Chrome Web MIDI works perfectly. App is deployed on GitHub Pages (HTTPS, installable PWA). iOS has no Web MIDI in Safari/Chrome.
 - A full 5-minute lesson was never run end to end (tests used 60 s lessons: `?lesson=N`).
 - Cosmetic: in the mixed stage, the middle C label overlaps the highlighted key.
 
