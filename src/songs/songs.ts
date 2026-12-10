@@ -13,6 +13,9 @@ export type KeyName = 'Dm' | 'Ab';
 export interface StepData {
   /** MIDI key numbers, 60 = middle C. A chord has several. */
   pitches: number[];
+  /** Two-hand passages only: which of the notes the right and the left hand play. Together they are `pitches`. */
+  right?: number[];
+  left?: number[];
   /** Length in sixteenth notes, until the next step starts. */
   sixteenths: number;
 }
@@ -23,7 +26,8 @@ export interface Section {
   group: string;
   /** For example "Bars 1-8". */
   title: string;
-  clef: Clef;
+  /** 'grand' draws both hands: treble above bass. */
+  clef: Clef | 'grand';
   /** Index of the first step of each chunk (usually one bar each). */
   chunkStarts: number[];
   steps: StepData[];

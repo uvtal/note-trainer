@@ -55,6 +55,9 @@ export function Songs({ songs, fontReady, midi, onProgress, onBusy }: Props) {
             return (
               <div className="songrow" key={section.id}>
                 {section.group !== piece.sections[i - 1]?.group && <h3 className="songgroup">{section.group}</h3>}
+                {section.clef === 'grand' && section.group !== piece.sections[i - 1]?.group && (
+                  <p className="hint">Learn each hand first, then put them together.</p>
+                )}
                 <div>
                   <b>{section.title}</b>
                   <small>

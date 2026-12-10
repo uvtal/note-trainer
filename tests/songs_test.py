@@ -20,7 +20,7 @@ def check(ok, msg):
 with sync_playwright() as p:
     channel = os.environ.get('BROWSER_CHANNEL')
     b = p.chromium.launch(channel=channel) if channel else p.chromium.launch()
-    page = b.new_page(viewport={'width': 390, 'height': 800})
+    page = b.new_page(viewport={'width': 390, 'height': 800}, device_scale_factor=2)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
@@ -30,7 +30,7 @@ with sync_playwright() as p:
 
     page.get_by_role('button', name='Songs', exact=True).click()
     page.screenshot(path=str(OUT / '1-list.png'))
-    check(page.locator('.songrow').count() == 22, 'list shows 22 passages (fugue 5 x 2 hands, rag 6 x 2 hands)')
+    check(page.locator('.songrow').count() == 33, 'list shows 33 passages (fugue 5 x 3, rag 6 x 3)')
 
     page.locator('.songrow').nth(5).get_by_role('button', name='Start').click()  # fugue, left hand, bars 1-4
     page.get_by_role('button', name='Connect piano').click()
@@ -80,19 +80,40 @@ with sync_playwright() as p:
 
     # Maple Leaf Rag right hand: accidentals and chords draw
     page.get_by_role('button', name='Exit').click()
-    page.locator('.songrow').nth(10).get_by_role('button', name='Start').click()  # rag, right hand, bars 1-8
+    page.locator('.songrow').nth(15).get_by_role('button', name='Start').click()  # rag, right hand, bars 1-8
     page.wait_for_selector('.songstaff svg')
     check(heads() >= 5, f'rag right hand draws ({heads()} noteheads)')
     page.screenshot(path=str(OUT / '6-rag-right.png'))
     page.get_by_role('button', name='Exit').click()
-    page.locator('.songrow').nth(16).get_by_role('button', name='Start').click()  # rag, left hand, bars 1-8
+    page.locator('.songrow').nth(21).get_by_role('button', name='Start').click()  # rag, left hand, bars 1-8
     page.wait_for_selector('.songstaff svg')
     page.screenshot(path=str(OUT / '7-rag-left.png'))
     check(heads() >= 4, f'rag left hand draws ({heads()} noteheads)')
 
+    # Both hands together: rag bars 1-8 on a grand staff
+    page.get_by_role('button', name='Exit').click()
+    page.locator('.songrow').nth(27).get_by_role('button', name='Start').click()  # rag, both hands, bars 1-8
+    page.wait_for_selector('.songstaff svg')
+    page.screenshot(path=str(OUT / '8-both-hands.png'))
+    # noteheads of the top and the bottom staff, as (x, y)
+    marks = page.evaluate("""[...document.querySelectorAll('.songstaff .vf-notehead')].map(n => { const r = n.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })""")
+    mid = page.evaluate("(() => { const r = document.querySelector('.songstaff svg').getBoundingClientRect(); return r.y + r.height * 125 / 230; })()")
+    top = {x for x, y in marks if y < mid}; bottom = {x for x, y in marks if y >= mid}
+    check(len(top) > 0 and len(bottom) > 0, f'both clefs have notes ({len(top)} columns above, {len(bottom)} below)')
+    check(any(abs(a - b) <= 2 for a in top for b in bottom), 'notes of the two hands line up in the same column')
+    # first step: left hand Eb2 + Eb3 (MIDI 39, 51), pressed in the "wrong" order
+    play(51, 39)
+    page.wait_for_timeout(150)
+    check(page.locator('progress').get_attribute('value') == '1', 'a two-note step is done when both keys are played, in any order')
+    page.screenshot(path=str(OUT / '9-both-hands-step2.png'))
+    # a long chain draws several rows without errors
+    page.get_by_role('button', name='Exit').click()
     check(not errors, f'no page errors {errors}')
     b.close()
 print(len(fails), 'failures')
 sys.exit(1 if fails else 0)
+
+
+
 
 

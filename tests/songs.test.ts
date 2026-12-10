@@ -34,8 +34,8 @@ describe('the passages', () => {
     PIECES[piece].sections.find((s) => s.group === group && s.title === title)!;
 
   it('are cut from the MIDI files', () => {
-    expect(PIECES[0].sections).toHaveLength(10); // fugue: 5 passages of 4 bars, 2 hands
-    expect(PIECES[1].sections).toHaveLength(12); // rag: 6 passages, 2 hands
+    expect(PIECES[0].sections).toHaveLength(15); // fugue: 5 passages of 4 bars, 2 hands + both hands
+    expect(PIECES[1].sections).toHaveLength(18); // rag: 6 passages, 2 hands + both hands
     // Fugue, left hand, bars 1-4: A G A F ... (bars of 15, 16, 8 and 8 notes)
     const fugue = find(0, 'Left hand', 'Bars 1–4');
     expect(fugue.steps).toHaveLength(47);
@@ -55,6 +55,40 @@ describe('the passages', () => {
       expect(s.chunkStarts[s.chunkStarts.length - 1]).toBeLessThan(s.steps.length);
     }
     expect(chunkCount(find(0, 'Left hand', 'Bars 1–4'))).toBe(6);
+  });
+  it('have a both-hands version of every passage', () => {
+    for (const p of PIECES) {
+      const separate = p.sections.filter((s) => s.group !== 'Both hands').map((s) => s.title);
+      const both = p.sections.filter((s) => s.group === 'Both hands');
+      expect(new Set(both.map((s) => s.title))).toEqual(new Set(separate));
+      expect(p.sections.slice(-both.length).every((s) => s.group === 'Both hands')).toBe(true); // listed last
+      for (const s of both) {
+        expect(s.clef).toBe('grand');
+        for (const st of s.steps) {
+          // the notes of the two hands together are the notes of the step
+          expect([...new Set([...(st.right ?? []), ...(st.left ?? [])])].sort((a, b) => a - b)).toEqual(st.pitches);
+          expect(st.pitches.length).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+  it('line the two hands up in time', () => {
+    const rag = find(1, 'Both hands', 'Bars 1–8');
+    const right = find(1, 'Right hand', 'Bars 1–8');
+    const left = find(1, 'Left hand', 'Bars 1–8');
+    expect(rag.steps.length).toBeGreaterThan(Math.max(right.steps.length, left.steps.length));
+    expect(rag.steps.length).toBeLessThanOrEqual(right.steps.length + left.steps.length);
+    // The first step is the left hand alone (Eb2 + Eb3); the right hand has no note yet.
+    expect(rag.steps[0].left).toEqual([39, 51]);
+    expect(rag.steps[0].right).toEqual([]);
+    // Every note of each hand shows up in the combined passage, in order.
+    const rightNotes = rag.steps.flatMap((s) => s.right ?? []);
+    expect(rightNotes).toEqual(right.steps.flatMap((s) => s.pitches));
+    const leftNotes = rag.steps.flatMap((s) => s.left ?? []);
+    expect(leftNotes).toEqual(left.steps.flatMap((s) => s.pitches));
+    // The fugue: the left hand plays alone for the first two bars.
+    const fugue = find(0, 'Both hands', 'Bars 1–4');
+    expect(fugue.steps.slice(0, 15).every((s) => (s.right ?? []).length === 0)).toBe(true);
   });
   it('skip the repeated bars of the rag and stop at bar 60', () => {
     const titles = PIECES[1].sections.filter((s) => s.group === 'Right hand').map((s) => s.title);

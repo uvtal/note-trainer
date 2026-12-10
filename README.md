@@ -96,6 +96,11 @@ Android Chrome); there is no on-screen keyboard for songs yet. Code: `src/songs/
   Both are public domain; the notes come from the Mutopia Project MIDI files in `songs/mutopia-source/`.
 * The rag follows the printed bars: repeats are not played twice, and bars 33-48 repeat bars 1-16, so they have
   no passage. The MIDI file plays every repeat (144 bars); `scripts/make_songs.mjs` maps printed bars to it.
+* Each passage has three versions: right hand, left hand, and "Both hands" (a grand staff, treble above bass).
+  Learn each hand first, then put them together; nothing is locked.
+* Both hands: every time either hand starts a note is one column. All notes of a column must be played, in any
+  order (no timing check). A hand with no new note in a column shows nothing there. Note lengths in this view
+  are the length of the column, so the rhythm is approximate.
 * A passage is cut into parts, usually one per bar (a long bar is split in two). Silent bars have no part.
 * Learning order: part 1, part 2, parts 1-2 together, part 3, parts 2-3, ... then the whole passage.
 * Each part is played in rounds. The notes fade (random order, the first note last) until only the first note

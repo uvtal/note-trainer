@@ -76,6 +76,33 @@ function stepsOf(track, division, from, to, barTicks) {
   });
 }
 
+/** Both hands on one time line: a step is everything that starts together, split by hand. */
+function stepsBoth(rightTrack, leftTrack, division, from, to, barTicks) {
+  const sixteenth = division / 4;
+  const tag = (track, hand) => track.notes.filter((n) => n.tick >= from && n.tick < to).map((n) => ({ ...n, hand }));
+  const sorted = [...tag(rightTrack, 'right'), ...tag(leftTrack, 'left')].sort((a, b) => a.tick - b.tick);
+  const groups = [];
+  for (const n of sorted) {
+    const last = groups[groups.length - 1];
+    if (last && n.tick - last.tick <= TOLERANCE) last.notes.push(n);
+    else groups.push({ tick: n.tick, notes: [n] });
+  }
+  return groups.map((g, i) => {
+    const next = groups[i + 1];
+    const barEnd = from + (Math.floor((g.tick - from) / barTicks) + 1) * barTicks;
+    const until = Math.min(next ? next.tick : barEnd, barEnd);
+    const of = (hand) => [...new Set(g.notes.filter((n) => n.hand === hand).map((n) => n.pitch))].sort((a, b) => a - b);
+    const right = of('right'), left = of('left');
+    return {
+      tick: g.tick,
+      bar: Math.floor((g.tick - from) / barTicks),
+      pitches: [...new Set([...right, ...left])].sort((a, b) => a - b),
+      right, left,
+      sixteenths: Math.max(1, Math.round((until - g.tick) / sixteenth)),
+    };
+  });
+}
+
 /** One part per bar; a long bar is split in two or more; very short parts join the previous part. */
 function chunkStartsOf(steps) {
   const parts = [];
@@ -158,6 +185,20 @@ const out = PIECES.map((piece) => {
         steps: steps.map(({ pitches, sixteenths }) => ({ pitches, sixteenths })),
       });
     }
+  }
+  // Both hands together, for the same passages. Listed last.
+  const [rightHand, leftHand] = piece.hands;
+  for (const [a, b] of piece.passages) {
+    const seg = piece.segments.find((s) => a >= s.scoreBar && b < s.scoreBar + s.bars);
+    const from = seg.tick + (a - seg.scoreBar) * piece.barTicks;
+    const to = seg.tick + (b - seg.scoreBar + 1) * piece.barTicks;
+    const steps = stepsBoth(midi.tracks[rightHand.track], midi.tracks[leftHand.track], midi.division, from, to, piece.barTicks);
+    if (!steps.length) continue;
+    sections.push({
+      id: `both-${a}-${b}`, group: 'Both hands', title: range(a, b), clef: 'grand',
+      chunkStarts: chunkStartsOf(steps),
+      steps: steps.map(({ pitches, right, left, sixteenths }) => ({ pitches, right, left, sixteenths })),
+    });
   }
   return {
     id: piece.id, title: piece.title, composer: piece.composer, key: piece.key, timeSig: piece.timeSig,
