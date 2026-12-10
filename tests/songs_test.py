@@ -30,9 +30,9 @@ with sync_playwright() as p:
 
     page.get_by_role('button', name='Songs', exact=True).click()
     page.screenshot(path=str(OUT / '1-list.png'))
-    check(page.locator('.songrow').count() == 3, 'list shows 3 passages')
+    check(page.locator('.songrow').count() == 22, 'list shows 22 passages (fugue 5 x 2 hands, rag 6 x 2 hands)')
 
-    page.locator('.songrow').first.get_by_role('button', name='Start').click()
+    page.locator('.songrow').nth(5).get_by_role('button', name='Start').click()  # fugue, left hand, bars 1-4
     page.get_by_role('button', name='Connect piano').click()
     page.wait_for_selector('.songstaff svg')
     heads = lambda: page.locator('.songstaff .vf-notehead').count()
@@ -73,19 +73,19 @@ with sync_playwright() as p:
     check(page.get_by_role('button', name='Next: Part 2').count() == 1, 'part 1 completes from memory')
     page.screenshot(path=str(OUT / '5-done.png'))
     saved = page.evaluate("JSON.parse(localStorage.getItem('note-trainer:v1')).songs")
-    check(saved.get('bach-fugue/subject', {}).get('done') == 1, f'progress saved: {saved}')
+    check(saved.get('bach-fugue/lh-1-4', {}).get('done') == 1, f'progress saved: {saved}')
 
     page.get_by_role('button', name='Next: Part 2').click()
     check(page.locator('.lessonbar small').inner_text().startswith('Part 2'), 'part 2 starts')
 
     # Maple Leaf Rag right hand: accidentals and chords draw
     page.get_by_role('button', name='Exit').click()
-    page.locator('.songrow').nth(1).get_by_role('button', name='Start').click()
+    page.locator('.songrow').nth(10).get_by_role('button', name='Start').click()  # rag, right hand, bars 1-8
     page.wait_for_selector('.songstaff svg')
     check(heads() >= 5, f'rag right hand draws ({heads()} noteheads)')
     page.screenshot(path=str(OUT / '6-rag-right.png'))
     page.get_by_role('button', name='Exit').click()
-    page.locator('.songrow').nth(2).get_by_role('button', name='Start').click()
+    page.locator('.songrow').nth(16).get_by_role('button', name='Start').click()  # rag, left hand, bars 1-8
     page.wait_for_selector('.songstaff svg')
     page.screenshot(path=str(OUT / '7-rag-left.png'))
     check(heads() >= 4, f'rag left hand draws ({heads()} noteheads)')
@@ -94,4 +94,5 @@ with sync_playwright() as p:
     b.close()
 print(len(fails), 'failures')
 sys.exit(1 if fails else 0)
+
 

@@ -128,3 +128,5 @@ nav button { padding: 0 4px; font-size: 0.9rem; }
 .songs .feedback { min-height: 44px; }
 .songrow { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--border); }
 .songrow small { display: block; color: var(--muted); }
+.songgroup { margin: 4px 0 0; font-size: 1rem; color: var(--muted); }
+.songrow:has(.songgroup) { border-top: 2px solid var(--border); }

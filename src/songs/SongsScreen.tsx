@@ -46,13 +46,15 @@ export function Songs({ songs, fontReady, midi, onProgress, onBusy }: Props) {
         <section className="card" key={piece.id}>
           <h2>{piece.title}</h2>
           <p className="hint">{piece.composer} · {piece.source}</p>
-          {piece.sections.map((section) => {
+          {piece.note && <p className="hint">{piece.note}</p>}
+          {piece.sections.map((section, i) => {
             const progress = songs[progressKey(piece, section)];
             const total = planTargets(chunkCount(section)).length;
             const done = progress?.done ?? 0;
             const complete = done >= total;
             return (
               <div className="songrow" key={section.id}>
+                {section.group !== piece.sections[i - 1]?.group && <h3 className="songgroup">{section.group}</h3>}
                 <div>
                   <b>{section.title}</b>
                   <small>
@@ -187,7 +189,7 @@ function Session({ piece, section, mode, progress, fontReady, midi, onProgress, 
   return (
     <main className="page songs">
       <div className="lessonbar">
-        <b>{section.title}</b>
+        <b>{section.group} · {section.title}</b>
         <button onClick={onExit}>Exit</button>
         <small>{target.title} · {mode === 'review' ? 'review' : `level ${safeLevel + 1} of ${levels.length}`}</small>
       </div>

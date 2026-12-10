@@ -91,9 +91,12 @@ Settings > Backup saves and restores all data as a file.
 The Songs tab teaches a passage by heart on your own piano. It needs MIDI (cable, or Bluetooth MIDI on
 Android Chrome); there is no on-screen keyboard for songs yet. Code: `src/songs/`.
 
-* Passages: the fugue subject of Bach's Toccata and Fugue in D minor (first 2 bars), and the first 4 bars
-  of Scott Joplin's Maple Leaf Rag, right and left hand separately. Both are public domain; the notes come from
-  the Mutopia Project MIDI files in `songs/mutopia-source/`.
+* Passages: bars 1-20 of the fugue of Bach's Toccata and Fugue in D minor (organ edition, passages of 4 bars),
+  and bars 1-60 of Scott Joplin's Maple Leaf Rag (passages of 8 bars). Right and left hand separately.
+  Both are public domain; the notes come from the Mutopia Project MIDI files in `songs/mutopia-source/`.
+* The rag follows the printed bars: repeats are not played twice, and bars 33-48 repeat bars 1-16, so they have
+  no passage. The MIDI file plays every repeat (144 bars); `scripts/make_songs.mjs` maps printed bars to it.
+* A passage is cut into parts, usually one per bar (a long bar is split in two). Silent bars have no part.
 * Learning order: part 1, part 2, parts 1-2 together, part 3, parts 2-3, ... then the whole passage.
 * Each part is played in rounds. The notes fade (random order, the first note last) until only the first note
   is shown, then none. A clean round moves on, 3 or more mistakes bring notes back. A wrong note shows only
@@ -103,8 +106,11 @@ Android Chrome); there is no on-screen keyboard for songs yet. Code: `src/songs/
 * Progress is saved with the rest of your data (and in the backup file).
 * Rhythm is shown from the gaps between notes, rounded to sixteenths; rests are not drawn, and timing is not
   judged (only the notes). Check the passage against your own score.
+* Notes are spelled with a fixed table per key (D minor: B flat, C sharp, G sharp, ...), so a note can look
+  like G sharp where your score has A flat. The key on the piano is the same.
 * To change the bars or add a piece, edit `PIECES` in `scripts/make_songs.mjs`, put the `.mid` file in
-  `songs/mutopia-source/`, and run `npm run songs`. It rewrites `src/songs/pieces.ts`.
+  `songs/mutopia-source/`, and run `npm run songs`. It rewrites `src/songs/pieces.ts`. Changing a passage's
+  id or bars starts its progress from zero (progress is saved per passage).
 * Browser test: `python tests/songs_test.py` while `npm run preview` is running.
 
 ## Timing

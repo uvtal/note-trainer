@@ -30,18 +30,35 @@ describe('note names', () => {
 });
 
 describe('the passages', () => {
+  const find = (piece: number, group: string, title: string) =>
+    PIECES[piece].sections.find((s) => s.group === group && s.title === title)!;
+
   it('are cut from the MIDI files', () => {
-    const fugue = PIECES[0].sections[0];
-    expect(fugue.steps).toHaveLength(32);
-    expect(fugue.steps.slice(0, 4).map((s) => s.pitches[0])).toEqual([69, 67, 69, 65]); // A G A F
-    expect(chunkCount(fugue)).toBe(4);
-    const [right, left] = PIECES[1].sections;
-    expect(chunkCount(right)).toBe(4);
-    expect(chunkCount(left)).toBe(4);
-    expect(left.steps[0].pitches).toEqual([39, 51]); // Eb2 + Eb3
+    expect(PIECES[0].sections).toHaveLength(10); // fugue: 5 passages of 4 bars, 2 hands
+    expect(PIECES[1].sections).toHaveLength(12); // rag: 6 passages, 2 hands
+    // Fugue, left hand, bars 1-4: A G A F ... (bars of 15, 16, 8 and 8 notes)
+    const fugue = find(0, 'Left hand', 'Bars 1–4');
+    expect(fugue.steps).toHaveLength(47);
+    expect(fugue.steps.slice(0, 4).map((s) => s.pitches[0])).toEqual([69, 67, 69, 65]);
+    // The right hand is silent in bars 1-2: its first note is the answer, D5 C5 D5.
+    expect(find(0, 'Right hand', 'Bars 1–4').steps.slice(0, 3).map((s) => s.pitches[0])).toEqual([74, 72, 74]);
+    // Rag, left hand, bar 1: Eb2 + Eb3
+    expect(find(1, 'Left hand', 'Bars 1–8').steps[0].pitches).toEqual([39, 51]);
     for (const p of PIECES) for (const s of p.sections) {
       expect(s.steps.every((st) => st.pitches.length > 0 && st.sixteenths >= 1)).toBe(true);
     }
+  });
+  it('are cut into parts that start at the first step and rise', () => {
+    for (const p of PIECES) for (const s of p.sections) {
+      expect(s.chunkStarts[0]).toBe(0);
+      expect(s.chunkStarts.every((v, i) => i === 0 || v > s.chunkStarts[i - 1])).toBe(true);
+      expect(s.chunkStarts[s.chunkStarts.length - 1]).toBeLessThan(s.steps.length);
+    }
+    expect(chunkCount(find(0, 'Left hand', 'Bars 1–4'))).toBe(6);
+  });
+  it('skip the repeated bars of the rag and stop at bar 60', () => {
+    const titles = PIECES[1].sections.filter((s) => s.group === 'Right hand').map((s) => s.title);
+    expect(titles).toEqual(['Bars 1–8', 'Bars 9–16', 'Bars 17–24', 'Bars 25–32', 'Bars 49–56', 'Bars 57–60']);
   });
   it('have unique progress keys', () => {
     const keys = PIECES.flatMap((p) => p.sections.map((s) => progressKey(p, s)));
@@ -57,9 +74,12 @@ describe('learning order', () => {
     expect(planTargets(2).map((t) => `${t.from}-${t.to}`)).toEqual(['0-0', '1-1', '0-1']);
   });
   it('takes the right steps for a target', () => {
-    const fugue = PIECES[0].sections[0];
-    expect(targetSteps(fugue, { from: 1, to: 2, title: '' })).toHaveLength(16);
-    expect(targetSteps(fugue, { from: 3, to: 3, title: '' })[0]).toBe(fugue.steps[24]);
+    const s = PIECES[0].sections.find((x) => x.group === 'Left hand' && x.title === 'Bars 1–4')!;
+    const [a, b, c] = s.chunkStarts;
+    expect(targetSteps(s, { from: 0, to: 0, title: '' })).toHaveLength(b - a);
+    expect(targetSteps(s, { from: 1, to: 2, title: '' })[0]).toBe(s.steps[b]);
+    expect(targetSteps(s, { from: 0, to: chunkCount(s) - 1, title: '' })).toHaveLength(s.steps.length);
+    expect(c).toBeGreaterThan(b);
   });
 });
 

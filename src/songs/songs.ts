@@ -19,10 +19,13 @@ export interface StepData {
 
 export interface Section {
   id: string;
+  /** Heading in the list, e.g. "Right hand". */
+  group: string;
+  /** For example "Bars 1-8". */
   title: string;
   clef: Clef;
-  /** Steps in one chunk. */
-  chunkSize: number;
+  /** Index of the first step of each chunk (usually one bar each). */
+  chunkStarts: number[];
   steps: StepData[];
 }
 
@@ -34,6 +37,8 @@ export interface Piece {
   timeSig: [number, number];
   /** Where the notes came from, shown on screen. */
   source: string;
+  /** What is and is not included, shown on screen. */
+  note?: string;
   sections: Section[];
 }
 
@@ -103,7 +108,7 @@ export function noteLength(sixteenths: number): { duration: string; dots: number
 // ---------------------------------------------------------------- chunks and targets
 
 export function chunkCount(section: Section): number {
-  return Math.ceil(section.steps.length / section.chunkSize);
+  return section.chunkStarts.length;
 }
 
 /** A practice target: chunks `from` to `to`, counted from 0, inclusive. */
@@ -125,7 +130,8 @@ export function planTargets(chunks: number): Target[] {
 }
 
 export function targetSteps(section: Section, t: Target): StepData[] {
-  return section.steps.slice(t.from * section.chunkSize, (t.to + 1) * section.chunkSize);
+  const { chunkStarts, steps } = section;
+  return steps.slice(chunkStarts[t.from], chunkStarts[t.to + 1] ?? steps.length);
 }
 
 // ---------------------------------------------------------------- fading
